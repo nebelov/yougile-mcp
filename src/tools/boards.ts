@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { yougileRequest, ok, err } from "../services/api.js";
+import { yougileRequest, okJson, err } from "../services/api.js";
 
 const boardStickers = z.object({
   timer: z.boolean().optional(),
@@ -21,6 +21,7 @@ export function registerBoardTools(server: McpServer) {
       limit: z.number().int().min(1).max(1000).default(50).describe("Max results"),
       offset: z.number().int().min(0).default(0).describe("Pagination offset"),
       title: z.string().optional().describe("Filter by title"),
+      includeDeleted: z.boolean().optional().describe("Also return soft-deleted objects"),
     },
     { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     async (params) => {
@@ -28,8 +29,9 @@ export function registerBoardTools(server: McpServer) {
         const qp: Record<string, string | number | boolean> = { limit: params.limit, offset: params.offset };
         if (params.projectId) qp.projectId = params.projectId;
         if (params.title) qp.title = params.title;
+        if (params.includeDeleted !== undefined) qp.includeDeleted = params.includeDeleted;
         const data = await yougileRequest<unknown>("GET", "boards", undefined, qp);
-        return ok(JSON.stringify(data, null, 2));
+        return okJson(data);
       } catch (e) { return err(e); }
     }
   );
@@ -42,7 +44,20 @@ export function registerBoardTools(server: McpServer) {
     async ({ id }) => {
       try {
         const data = await yougileRequest<unknown>("GET", `boards/${id}`);
-        return ok(JSON.stringify(data, null, 2));
+        return okJson(data);
+      } catch (e) { return err(e); }
+    }
+  );
+
+  server.tool(
+    "yougile_get_board_permissions",
+    "Check whether the API key owner may change the settings of a board.",
+    { id: z.string().describe("Board UUID") },
+    { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+    async ({ id }) => {
+      try {
+        const data = await yougileRequest<unknown>("GET", `boards/${id}/permissions`);
+        return okJson(data);
       } catch (e) { return err(e); }
     }
   );
@@ -54,12 +69,13 @@ export function registerBoardTools(server: McpServer) {
       title: z.string().min(1).describe("Board title"),
       projectId: z.string().describe("Parent project UUID"),
       stickers: boardStickers.optional(),
+      idempotencyKey: z.string().optional().describe("Repeating a request with the same key returns the already created object"),
     },
     { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     async (params) => {
       try {
         const data = await yougileRequest<unknown>("POST", "boards", params as Record<string, unknown>);
-        return ok(JSON.stringify(data, null, 2));
+        return okJson(data);
       } catch (e) { return err(e); }
     }
   );
@@ -78,7 +94,7 @@ export function registerBoardTools(server: McpServer) {
     async ({ id, ...body }) => {
       try {
         const data = await yougileRequest<unknown>("PUT", `boards/${id}`, body as Record<string, unknown>);
-        return ok(JSON.stringify(data, null, 2));
+        return okJson(data);
       } catch (e) { return err(e); }
     }
   );

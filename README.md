@@ -5,7 +5,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-brightgreen)](https://nodejs.org/)
 
-MCP server for [YouGile](https://yougile.com) project management. **57 tools** covering 100% of YouGile API v2.
+MCP server for [YouGile](https://yougile.com) project management. **68 tools** covering almost all of YouGile API v2 (not exposed: API key management, single sticker-state reads).
 
 Works with **Claude**, **ChatGPT**, **Gemini CLI**, **VS Code**, **Cursor**, and any MCP-compatible client.
 
@@ -95,44 +95,34 @@ Use the hosted server at `you-mcp.com` — no installation needed.
 2. Click **Create** > paste `https://you-mcp.com/mcp` > Save
 3. Open any chat > click **+** > More > Developer Mode > enable your connector
 4. ChatGPT will redirect you to login with your YouGile email and password
-5. Your credentials go directly to YouGile's API (zero-knowledge proxy — the server never sees your password)
+5. The login page sends your email and password to YouGile through the hosted server's proxy to get an API key; the password is not stored
 
-### Option B: Self-hosted (ngrok)
+### Option B: Self-hosted
 
-> Requires [ngrok](https://ngrok.com/) (free).
+The HTTP mode is plain HTTP for clients on the same machine: it listens on `127.0.0.1` and rejects foreign `Host`/`Origin` headers.
 
-**Step 1.** Start the server with HTTP transport:
-```bash
-YOUGILE_API_KEY=your-key npx @nebelov/yougile-mcp --http --port 3000
-```
+For remote access put an HTTPS reverse proxy (TLS) on the same host in front of it, keep `MCP_HTTP_HOST` at `127.0.0.1` so the HTTP port stays closed to the network, and set `MCP_HTTP_TOKEN=<long random secret>` (clients send `Authorization: Bearer <secret>`).
 
-**Step 2.** In a second terminal, create an HTTPS tunnel:
-```bash
-ngrok http 3000
-```
-Copy the `https://...ngrok-free.app` URL from ngrok output.
+> **Never expose the HTTP port or a public tunnel (ngrok etc.) directly:** the token and your data travel unencrypted, and without the token anyone with the URL gets full access to your YouGile account. ChatGPT connectors cannot send a custom token, so for ChatGPT use Option A.
 
-**Step 3.** In ChatGPT (web):
-1. Settings > Apps & Connectors > Advanced > **Developer Mode** ON
-2. Click **Create** > paste `https://YOUR-URL.ngrok-free.app/mcp` > Save
-3. Open any chat > click **+** > More > Developer Mode > enable your connector
-
-## Available Tools (57)
+## Available Tools (68)
 
 | Module | Tools | Description |
 |--------|-------|-------------|
 | projects | 4 | list, get, create, update |
-| boards | 4 | list, get, create, update |
+| boards | 5 | list, get, create, update, permissions |
 | columns | 4 | list, get, create, update |
-| tasks | 6 | list, get, create, update, get/set chat-subscribers |
-| chat | 8 | messages (list, send, get, delete) + group chats (list, get, create, update) |
-| users | 5 | list, get, invite, update, delete |
+| tasks | 8 | list (fields, filters), get (long description in parts), create, update, append to description, change log, get/set chat-subscribers |
+| chat | 10 | messages (list, send, get, update label/reactions, delete, typing) + group chats (list, get, create, update) |
+| users | 8 | list, get, me, invite, update, delete, set/clear my status |
 | company | 2 | get, update |
 | departments | 4 | list, get, create, update |
 | project-roles | 5 | list, get, create, update, delete |
 | string-stickers | 6 | CRUD + create/update state |
 | sprint-stickers | 6 | CRUD + create/update state |
 | webhooks | 3 | list, create, update |
+| files | 1 | upload a file and verify the stored copy |
+| crm | 2 | create contact person, find contact by messenger chat |
 
 ## Bundled Skill
 
@@ -140,12 +130,14 @@ The package includes `skill/SKILL.md` — a best-practices guide for working wit
 
 ## API Patterns
 
-- **Soft delete**: `PUT {deleted: true}` works for all entities. `DELETE` method only works for project roles.
+- **Soft delete**: `PUT {deleted: true}` for projects, boards, columns, tasks, departments, stickers and their states, group chats, webhooks and messages. Hard `DELETE` exists only for project roles, removing a user and clearing your status.
 - **Pagination**: `{paging: {count, limit, offset, next}, content: [...]}`. Exception: `/webhooks` returns raw array.
+- **Big answers**: lists that do not fit stay valid JSON with `truncated.nextOffset`; a task or message bigger than the limit comes as pages of its JSON (`jsonChunk` + `jsonPart.nextOffset`, `pageOffset`). Replacing a description needs the hash of the text you read, and making it shorter needs `allowShrink`.
 - **Sticker fields**: Use `name` (not `title`) for stickers and states.
 - **Task assigned**: Array of UUIDs `["uuid1", "uuid2"]`, not an object.
-- **Chat messages**: `PUT` only supports `{deleted: true}` — editing text is not possible.
+- **Chat messages**: text cannot be edited; label, reactions (`react` must be an array) and deletion can.
 - **State IDs**: 12-char hex strings (not UUID).
+- **Rate limit**: 50 requests/min per company; 429 is retried up to 3 times.
 
 ## Environment Variables
 
@@ -153,6 +145,10 @@ The package includes `skill/SKILL.md` — a best-practices guide for working wit
 |----------|----------|-------------|
 | `YOUGILE_API_KEY` | Yes | YouGile API key |
 | `YOUGILE_API_HOST_URL` | No | Custom API URL (default: `https://yougile.com/api-v2`) |
+| `YOUGILE_MCP_CHAR_LIMIT` | No | Max characters in one tool answer (default: 25000) |
+| `MCP_HTTP_HOST` | No | HTTP mode bind address (default `127.0.0.1`, non-local Host/Origin headers are rejected). Any other address requires `MCP_HTTP_TOKEN` |
+| `MCP_HTTP_TOKEN` | No | HTTP mode: require `Authorization: Bearer <token>` on `/mcp` |
+| `YOUGILE_UPLOAD_DIRS` | No | Folders (separated by `:`) from which `yougile_upload_file` may read local files; empty = local paths disabled |
 
 ## Development
 

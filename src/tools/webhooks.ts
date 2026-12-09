@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { yougileRequest, ok, err } from "../services/api.js";
+import { yougileRequest, okJson, err } from "../services/api.js";
 
 const webhookFilters = z.array(z.discriminatedUnion("name", [
   z.object({ name: z.literal("location"), value: z.union([z.string(), z.array(z.string())]).describe("Project/board/column UUID or list of UUIDs") }),
@@ -11,13 +11,15 @@ const webhookFilters = z.array(z.discriminatedUnion("name", [
 export function registerWebhookTools(server: McpServer) {
   server.tool(
     "yougile_list_webhooks",
-    "List all webhooks. Note: returns a raw array (no paging wrapper).",
-    {},
+    "List all webhooks of the company. Returns a raw array (no paging wrapper). No project filter: webhooks are company-wide, filter by filters.location yourself.",
+    {
+      includeDeleted: z.boolean().optional().describe("Also return soft-deleted objects"),
+    },
     { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
-    async () => {
+    async ({ includeDeleted }) => {
       try {
-        const data = await yougileRequest<unknown>("GET", "webhooks");
-        return ok(JSON.stringify(data, null, 2));
+        const data = await yougileRequest<unknown>("GET", "webhooks", undefined, includeDeleted !== undefined ? { includeDeleted } : undefined);
+        return okJson(data);
       } catch (e) { return err(e); }
     }
   );
@@ -37,7 +39,7 @@ export function registerWebhookTools(server: McpServer) {
         const all = [...(filters ?? [])];
         if (projectId) all.push({ name: "location", value: [projectId] });
         const data = await yougileRequest<unknown>("POST", "webhooks", { ...params, filters: all } as Record<string, unknown>);
-        return ok(JSON.stringify(data, null, 2));
+        return okJson(data);
       } catch (e) { return err(e); }
     }
   );
@@ -57,7 +59,7 @@ export function registerWebhookTools(server: McpServer) {
     async ({ id, ...body }) => {
       try {
         const data = await yougileRequest<unknown>("PUT", `webhooks/${id}`, body as Record<string, unknown>);
-        return ok(JSON.stringify(data, null, 2));
+        return okJson(data);
       } catch (e) { return err(e); }
     }
   );

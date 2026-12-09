@@ -66,8 +66,12 @@ const server = new McpServer({
 registerAllTools(server);
 
 if (isHttp) {
-  const portArg = args[args.indexOf("--port") + 1];
-  const port = portArg ? parseInt(portArg, 10) : 3000;
+  const portIdx = args.indexOf("--port");
+  const port = portIdx >= 0 ? Number(args[portIdx + 1]) : 3000;
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    console.error("ERROR: --port must be followed by a number 1-65535");
+    process.exit(1);
+  }
   const { startHttpServer } = await import("./http.js");
   await startHttpServer(server, port);
 } else {

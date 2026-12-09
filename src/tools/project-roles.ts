@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { yougileRequest, ok, err } from "../services/api.js";
+import { yougileRequest, okJson, err } from "../services/api.js";
 
 const yes = z.boolean();
 const taskPermissions = z.object({
@@ -22,6 +22,7 @@ const columnPermissions = z.object({
 const boardPermissions = z.object({
   editTitle: yes, delete: yes, move: yes, showStickers: yes, editStickers: yes, addColumn: yes,
   columns: columnPermissions, settings: yes,
+  repeatTasks: z.enum(["no", "own", "all"]).optional(),
 });
 const projectPermissions = z.object({
   editTitle: yes,
@@ -41,12 +42,17 @@ export function registerProjectRoleTools(server: McpServer) {
     "List roles for a project.",
     {
       projectId: z.string().describe("Project UUID"),
+      name: z.string().optional().describe("Filter by role name"),
+      limit: z.number().int().min(1).max(1000).default(50).describe("Max results"),
+      offset: z.number().int().min(0).default(0).describe("Pagination offset"),
     },
     { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
-    async ({ projectId }) => {
+    async ({ projectId, name, limit, offset }) => {
       try {
-        const data = await yougileRequest<unknown>("GET", `projects/${projectId}/roles`);
-        return ok(JSON.stringify(data, null, 2));
+        const qp: Record<string, string | number | boolean> = { limit, offset };
+        if (name) qp.name = name;
+        const data = await yougileRequest<unknown>("GET", `projects/${projectId}/roles`, undefined, qp);
+        return okJson(data);
       } catch (e) { return err(e); }
     }
   );
@@ -62,7 +68,7 @@ export function registerProjectRoleTools(server: McpServer) {
     async ({ projectId, roleId }) => {
       try {
         const data = await yougileRequest<unknown>("GET", `projects/${projectId}/roles/${roleId}`);
-        return ok(JSON.stringify(data, null, 2));
+        return okJson(data);
       } catch (e) { return err(e); }
     }
   );
@@ -80,7 +86,7 @@ export function registerProjectRoleTools(server: McpServer) {
     async ({ projectId, ...body }) => {
       try {
         const data = await yougileRequest<unknown>("POST", `projects/${projectId}/roles`, body as Record<string, unknown>);
-        return ok(JSON.stringify(data, null, 2));
+        return okJson(data);
       } catch (e) { return err(e); }
     }
   );
@@ -101,7 +107,7 @@ export function registerProjectRoleTools(server: McpServer) {
       try {
         if (users !== undefined) return err(new Error("Roles have no users field in YouGile API v2; assign via yougile_update_project with users: { userId: roleId }"));
         const data = await yougileRequest<unknown>("PUT", `projects/${projectId}/roles/${roleId}`, body as Record<string, unknown>);
-        return ok(JSON.stringify(data, null, 2));
+        return okJson(data);
       } catch (e) { return err(e); }
     }
   );
@@ -117,7 +123,7 @@ export function registerProjectRoleTools(server: McpServer) {
     async ({ projectId, roleId }) => {
       try {
         const data = await yougileRequest<unknown>("DELETE", `projects/${projectId}/roles/${roleId}`);
-        return ok(JSON.stringify(data ?? "Deleted", null, 2));
+        return okJson(data ?? "Deleted");
       } catch (e) { return err(e); }
     }
   );
