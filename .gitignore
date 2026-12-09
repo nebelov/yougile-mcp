@@ -4,3 +4,5 @@ dist/
 *.log
 claude-docs/
 *.tgz
+dist-test/
+live-check-result*.json

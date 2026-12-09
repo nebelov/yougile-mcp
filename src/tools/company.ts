@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { yougileRequest, ok, err } from "../services/api.js";
+import { yougileRequest, okJson, err } from "../services/api.js";
 
 export function registerCompanyTools(server: McpServer) {
   server.tool(
@@ -11,7 +11,7 @@ export function registerCompanyTools(server: McpServer) {
     async () => {
       try {
         const data = await yougileRequest<unknown>("GET", "companies");
-        return ok(JSON.stringify(data, null, 2));
+        return okJson(data);
       } catch (e) { return err(e); }
     }
   );
@@ -30,7 +30,7 @@ export function registerCompanyTools(server: McpServer) {
         const body = { ...params, ...(params.title === undefined && name !== undefined ? { title: name } : {}) };
         if (Object.keys(body).length === 0) return err(new Error("Nothing to update: pass title or apiData"));
         const data = await yougileRequest<unknown>("PUT", "companies", body as Record<string, unknown>);
-        return ok(JSON.stringify(data, null, 2));
+        return okJson(data);
       } catch (e) { return err(e); }
     }
   );

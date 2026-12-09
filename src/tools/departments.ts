@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { yougileRequest, ok, err } from "../services/api.js";
+import { yougileRequest, okJson, err } from "../services/api.js";
 
 export function registerDepartmentTools(server: McpServer) {
   server.tool(
@@ -9,13 +9,19 @@ export function registerDepartmentTools(server: McpServer) {
     {
       limit: z.number().int().min(1).max(1000).default(50).describe("Max results"),
       offset: z.number().int().min(0).default(0).describe("Pagination offset"),
+      title: z.string().optional().describe("Filter by title"),
+      parentId: z.string().optional().describe("Only children of this department"),
+      includeDeleted: z.boolean().optional().describe("Also return soft-deleted objects"),
     },
     { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     async (params) => {
       try {
         const qp: Record<string, string | number | boolean> = { limit: params.limit, offset: params.offset };
+        if (params.title) qp.title = params.title;
+        if (params.parentId) qp.parentId = params.parentId;
+        if (params.includeDeleted !== undefined) qp.includeDeleted = params.includeDeleted;
         const data = await yougileRequest<unknown>("GET", "departments", undefined, qp);
-        return ok(JSON.stringify(data, null, 2));
+        return okJson(data);
       } catch (e) { return err(e); }
     }
   );
@@ -28,7 +34,7 @@ export function registerDepartmentTools(server: McpServer) {
     async ({ id }) => {
       try {
         const data = await yougileRequest<unknown>("GET", `departments/${id}`);
-        return ok(JSON.stringify(data, null, 2));
+        return okJson(data);
       } catch (e) { return err(e); }
     }
   );
@@ -45,7 +51,7 @@ export function registerDepartmentTools(server: McpServer) {
     async (params) => {
       try {
         const data = await yougileRequest<unknown>("POST", "departments", params as Record<string, unknown>);
-        return ok(JSON.stringify(data, null, 2));
+        return okJson(data);
       } catch (e) { return err(e); }
     }
   );
@@ -64,7 +70,7 @@ export function registerDepartmentTools(server: McpServer) {
     async ({ id, ...body }) => {
       try {
         const data = await yougileRequest<unknown>("PUT", `departments/${id}`, body as Record<string, unknown>);
-        return ok(JSON.stringify(data, null, 2));
+        return okJson(data);
       } catch (e) { return err(e); }
     }
   );

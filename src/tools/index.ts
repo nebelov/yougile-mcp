@@ -11,6 +11,8 @@ import { registerProjectRoleTools } from "./project-roles.js";
 import { registerStringStickerTools } from "./string-stickers.js";
 import { registerSprintStickerTools } from "./sprint-stickers.js";
 import { registerWebhookTools } from "./webhooks.js";
+import { registerFileTools } from "./files.js";
+import { registerCrmTools } from "./crm.js";
 
 export function registerAllTools(server: McpServer) {
   registerProjectTools(server);
@@ -25,4 +27,6 @@ export function registerAllTools(server: McpServer) {
   registerStringStickerTools(server);
   registerSprintStickerTools(server);
   registerWebhookTools(server);
+  registerFileTools(server);
+  registerCrmTools(server);
 }

@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { yougileRequest, ok, err } from "../services/api.js";
+import { yougileRequest, okJson, err } from "../services/api.js";
 
 export function registerSprintStickerTools(server: McpServer) {
   server.tool(
@@ -21,7 +21,7 @@ export function registerSprintStickerTools(server: McpServer) {
         if (params.name) qp.name = params.name;
         if (params.includeDeleted !== undefined) qp.includeDeleted = params.includeDeleted;
         const data = await yougileRequest<unknown>("GET", "sprint-stickers", undefined, qp);
-        return ok(JSON.stringify(data, null, 2));
+        return okJson(data);
       } catch (e) { return err(e); }
     }
   );
@@ -34,7 +34,7 @@ export function registerSprintStickerTools(server: McpServer) {
     async ({ id }) => {
       try {
         const data = await yougileRequest<unknown>("GET", `sprint-stickers/${id}`);
-        return ok(JSON.stringify(data, null, 2));
+        return okJson(data);
       } catch (e) { return err(e); }
     }
   );
@@ -55,7 +55,7 @@ export function registerSprintStickerTools(server: McpServer) {
     async (params) => {
       try {
         const data = await yougileRequest<unknown>("POST", "sprint-stickers", params as Record<string, unknown>);
-        return ok(JSON.stringify(data, null, 2));
+        return okJson(data);
       } catch (e) { return err(e); }
     }
   );
@@ -72,7 +72,7 @@ export function registerSprintStickerTools(server: McpServer) {
     async ({ id, ...body }) => {
       try {
         const data = await yougileRequest<unknown>("PUT", `sprint-stickers/${id}`, body as Record<string, unknown>);
-        return ok(JSON.stringify(data, null, 2));
+        return okJson(data);
       } catch (e) { return err(e); }
     }
   );
@@ -92,7 +92,7 @@ export function registerSprintStickerTools(server: McpServer) {
       try {
         if (color !== undefined) return err(new Error("Sprint sticker states have no color in YouGile API v2; use begin/end"));
         const data = await yougileRequest<unknown>("POST", `sprint-stickers/${stickerId}/states`, body as Record<string, unknown>);
-        return ok(JSON.stringify(data, null, 2));
+        return okJson(data);
       } catch (e) { return err(e); }
     }
   );
@@ -114,7 +114,7 @@ export function registerSprintStickerTools(server: McpServer) {
       try {
         if (color !== undefined) return err(new Error("Sprint sticker states have no color in YouGile API v2; use begin/end"));
         const data = await yougileRequest<unknown>("PUT", `sprint-stickers/${stickerId}/states/${stateId}`, body as Record<string, unknown>);
-        return ok(JSON.stringify(data, null, 2));
+        return okJson(data);
       } catch (e) { return err(e); }
     }
   );

@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { yougileRequest, ok, err } from "../services/api.js";
+import { yougileRequest, okJson, err } from "../services/api.js";
 
 const stickerIcon = z.enum([
   "", "star", "heart", "check", "cloud", "filter", "alarm", "bolt", "bookmark", "box", "bulb", "prio",
@@ -28,7 +28,7 @@ export function registerStringStickerTools(server: McpServer) {
         if (params.name) qp.name = params.name;
         if (params.includeDeleted !== undefined) qp.includeDeleted = params.includeDeleted;
         const data = await yougileRequest<unknown>("GET", "string-stickers", undefined, qp);
-        return ok(JSON.stringify(data, null, 2));
+        return okJson(data);
       } catch (e) { return err(e); }
     }
   );
@@ -41,7 +41,7 @@ export function registerStringStickerTools(server: McpServer) {
     async ({ id }) => {
       try {
         const data = await yougileRequest<unknown>("GET", `string-stickers/${id}`);
-        return ok(JSON.stringify(data, null, 2));
+        return okJson(data);
       } catch (e) { return err(e); }
     }
   );
@@ -62,7 +62,7 @@ export function registerStringStickerTools(server: McpServer) {
     async (params) => {
       try {
         const data = await yougileRequest<unknown>("POST", "string-stickers", params as Record<string, unknown>);
-        return ok(JSON.stringify(data, null, 2));
+        return okJson(data);
       } catch (e) { return err(e); }
     }
   );
@@ -80,7 +80,7 @@ export function registerStringStickerTools(server: McpServer) {
     async ({ id, ...body }) => {
       try {
         const data = await yougileRequest<unknown>("PUT", `string-stickers/${id}`, body as Record<string, unknown>);
-        return ok(JSON.stringify(data, null, 2));
+        return okJson(data);
       } catch (e) { return err(e); }
     }
   );
@@ -97,7 +97,7 @@ export function registerStringStickerTools(server: McpServer) {
     async ({ stickerId, ...body }) => {
       try {
         const data = await yougileRequest<unknown>("POST", `string-stickers/${stickerId}/states`, body as Record<string, unknown>);
-        return ok(JSON.stringify(data, null, 2));
+        return okJson(data);
       } catch (e) { return err(e); }
     }
   );
@@ -116,7 +116,7 @@ export function registerStringStickerTools(server: McpServer) {
     async ({ stickerId, stateId, ...body }) => {
       try {
         const data = await yougileRequest<unknown>("PUT", `string-stickers/${stickerId}/states/${stateId}`, body as Record<string, unknown>);
-        return ok(JSON.stringify(data, null, 2));
+        return okJson(data);
       } catch (e) { return err(e); }
     }
   );
